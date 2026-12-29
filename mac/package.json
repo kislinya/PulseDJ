@@ -1,0 +1,4 @@
+{
+ "name":"pulsedj","productName":"PulseDJ","version":"2.7.0",
+ "main":"main.cjs","private":true
+}
