@@ -331,7 +331,7 @@ function levelLights(){
 
 class Deck{
  constructor(id){
- this.id=id;this.el=$('#'+id);this.s=s=>this.el.querySelector('.'+s);this.color=id==='A'?'#53e4cb':'#ffa16e';this.pos=0;this.speed=1;this.loop=false;this.cue=0;this.source=null;this.version=0;this.sync=false;
+ this.id=id;this.el=$('#'+id);this.s=s=>this.el.querySelector('.'+s);this.color=getComputedStyle(this.el).getPropertyValue('--c').trim();this.pos=0;this.speed=1;this.loop=false;this.cue=0;this.source=null;this.version=0;this.sync=false;
  this.el.innerHTML=`
  <div class="track"><canvas class="cover"></canvas><div class="grow"><div class="badge">Дека ${id}</div><div class="name">Загрузка…</div><div class="sub"></div></div><button class="folder square" title="Открыть файл на деке ${id}">${ico('folder')}</button></div>
  <div class="details"><button class="bpmBtn" title="Изменить BPM и точку первого удара"><span class="bpm"></span>${ico('pencil')}</button><button class="deckKey" title="Тональность">—</button><div class="beats"><span></span><span></span><span></span><span></span></div></div>
@@ -370,7 +370,7 @@ class Deck{
  this.status();this.dirty=true;lesson();refreshHistory()
  }
  status(){
- this.s('play').innerHTML=this.source?ico('pause')+'Пауза':ico('play')+'Пуск';
+ this.s('play').setAttribute('aria-pressed',String(!!this.source));this.s('play').innerHTML=this.source?ico('pause')+'Пауза':ico('play')+'Пуск';
  this.s('bpm').innerHTML=(this.bpm?(this.track.estimated?'≈ ':'')+this.bpm.toFixed(1):'—')+' <small>BPM</small>';
  this.s('normal').textContent=(this.speed>1?'+':'')+((this.speed-1)*100).toFixed(2)+' %';
  this.s('sync').classList.toggle('on',this.sync);this.s('repeat').classList.toggle('on',this.loop);paint()
@@ -2398,7 +2398,7 @@ function paintLane(d,p){
  const g=d.pen,px=w/(span*d.speed),mid=w/2,dur=t.duration;
  const start=p-mid/px,end=p+mid/px;
  const a=d.id==='A',strip=10*scale,cy=(h+(a?-strip:strip))/2,amp=(h-strip)*.49;
- g.fillStyle='#0c1017';g.fillRect(0,0,w,h);
+ g.fillStyle='#121317';g.fillRect(0,0,w,h);
  g.fillStyle=d.color+'0a';g.fillRect(0,0,w,h);
  g.fillStyle=d.color+'36';g.fillRect(0,cy,w,1);
  const {peak,body,hz}=t.detail,step=Math.max(1,Math.round(1.55*scale));
@@ -2411,10 +2411,10 @@ function paintLane(d,p){
   for(let i=begin;i<stop;i++){if(peak[i]>v)v=peak[i];if(body[i]>r)r=body[i]}
   v*=amp;r*=amp;
   g.fillStyle=d.color;g.fillRect(x,cy-v,step,2*v);
-  g.fillStyle=a?'#b6fff0':'#ffdfb6';g.fillRect(x,cy-r,step,2*r)
+  g.fillStyle=a?'#afe8ff':'#ffc0bf';g.fillRect(x,cy-r,step,2*r)
  }
  g.fillStyle='#060b1559';g.fillRect(0,0,mid,h);
- g.fillStyle='#080b12';g.fillRect(0,a?h-strip:0,w,strip);
+ g.fillStyle='#111216';g.fillRect(0,a?h-strip:0,w,strip);
  if(!t.bpm)return;
  const period=60/t.bpm;
  let first=d.loop?Math.floor(start/dur):0,last=d.loop?Math.floor(end/dur):0;

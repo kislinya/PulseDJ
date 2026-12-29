@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Пульс DJ")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
 class Launcher {
     internal static string home, assets;
     internal static bool test;
@@ -111,7 +111,7 @@ partial class Player : Form {
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         Size=new Size(1360,888);MinimumSize=new Size(840,600);
-        BackColor=Color.FromArgb(14,16,21);
+        BackColor=Color.FromArgb(19,20,24);
         if(Launcher.test){ShowInTaskbar=false;Opacity=0;}
         else WindowState=FormWindowState.Maximized;
         cb=Receive;
