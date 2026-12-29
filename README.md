@@ -43,6 +43,17 @@ DJ-микшер для Windows и macOS с русским и английски�
 
 Для сборки на macOS с Node.js 24 выполните `bash mac/build.sh`. Архивы появятся в `dist`. Этот же сценарий запускается вручную в GitHub Actions через Build macOS.
 
+## Тесты
+
+В среде с Playwright и Chromium выполните `node tests/audio-language.cjs`. Скрипт проверяет разделение каналов MASTER и CUE на имитации пульта, прослушивание очереди без сдвига позиции и переключение языка в обе стороны. Для системного браузера укажите путь к исполняемому файлу в `CHROMIUM_PATH`.
+
+Для проверки буфера WASAPI без вывода звука в Windows запустите в PowerShell
+
+```powershell
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /out:audio27/AudioChannels.exe /reference:netstandard.dll /reference:audio27/NAudio.Core.dll /reference:audio27/NAudio.Wasapi.dll ControllerAudio.cs tests\AudioChannels.cs
+./audio27/AudioChannels.exe
+```
+
 ## Музыка и данные
 
 Медиатека и плейлисты хранятся на компьютере. Ссылки на музыкальные сервисы служат закладками. Для сведения используются локальные аудиофайлы. По умолчанию поиск текста отправляет в LRCLIB название и исполнителя, иногда полученные из имени файла. Автопоиск можно отключить.
