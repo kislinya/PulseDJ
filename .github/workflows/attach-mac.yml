@@ -1,0 +1,34 @@
+name: Attach verified Mac builds to a draft
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Successful Build macOS run ID on main
+        required: true
+      tag:
+        description: Existing draft release tag
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.build }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check source workflow and release
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq '[.path,.conclusion,.event,.head_branch] | join(" ")')" = ".github/workflows/mac.yml success workflow_dispatch main"
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+      - name: Attach native archives
+        run: |
+          gh run download "$RUN_ID" --name macOS --dir builds
+          sha256sum builds/*.zip
+          gh release upload "$TAG" builds/PulseDJ-*-macOS-{arm64,x64}.zip --clobber
