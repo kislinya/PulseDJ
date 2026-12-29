@@ -9,7 +9,7 @@
 <div class="grow"></div>
 <button id="guideBtn" class="flat active"><i data-i="learn"></i>Обучение</button>
 <button id="midiBtn" title="Настройки MIDI-пульта"><i data-i="midi"></i><span id="midiState">MIDI-пульт</span></button>
-<button id="soundBtn" title="Звуковые выходы и наушники"><i data-i="settings"></i>Звук</button>
+<button id="soundBtn" title="Настройки звука и языка"><i data-i="settings"></i>Настройки</button>
 <div class="master"><i data-i="speaker"></i><input aria-label="Общая громкость" type="range" min="0" max="100" value="65" id="master"><output id="vol">65%</output></div>
 <button class="flat square" id="helpBtn" title="Подсказки и клавиши"><i data-i="help"></i></button>
 </div></header>
@@ -27,7 +27,7 @@
  </div>
  <div id="lyrics" hidden></div>
 </section>
-<section id="mixQueue" hidden><div class="queueLive"><i data-i="auto"></i>Автомикс</div><div class="grow"><strong id="queueName" class="cut"></strong><div id="queueInfo" class="cut"></div></div><button id="leaveMix">Выключить</button></section>
+<section id="mixQueue" hidden><div class="queueLive"><i data-i="auto"></i>Автомикс</div><div class="grow"><strong id="queueName" class="cut"></strong><div id="queueInfo" class="cut"></div></div><button id="cueNext" disabled title="Прослушать следующий трек в наушниках"><i data-i="phones"></i>Следующий</button><button id="leaveMix">Выключить</button></section>
 <section id="coach"><div id="steps"></div><div class="grow"><strong id="topic"></strong><p id="tip"></p></div><button id="restart" title="Сбросить обе деки и начать с учебных треков"><i data-i="reset"></i>Сначала</button><button class="flat square" id="hide" title="Скрыть обучение"><i data-i="x"></i></button></section>
 <div class="console">
 <section class="deck A" id="A"></section>
@@ -78,4 +78,4 @@
 <dialog id="dialog"><div class="between"><h2 id="modalTitle"></h2><button class="square flat" id="close" title="Закрыть"><i data-i="x"></i></button></div><div id="content"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="midiNotice" hidden><i data-i="midi"></i><span role="status" aria-live="polite"></span><button hidden id="midiQuick"></button></div>
-<script src="yaml.js"></script><script src="parts.js"></script><script src="app.js"></script></body></html>
+<script src="yaml.js"></script><script src="parts.js"></script><script src="locale.js"></script><script src="routing.js"></script><script src="app.js"></script></body></html>

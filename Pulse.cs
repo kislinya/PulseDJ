@@ -13,7 +13,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Пульс DJ")]
-[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
 class Launcher {
     internal static string home, assets;
     internal static bool test;
@@ -37,7 +37,8 @@ class Launcher {
             }
             AppDomain.CurrentDomain.AssemblyResolve+=(o,e)=>{
                 string name=new AssemblyName(e.Name).Name;
-                if(name=="Microsoft.Web.WebView2.Core" || name=="Microsoft.Web.WebView2.WinForms")
+                if(name=="Microsoft.Web.WebView2.Core" || name=="Microsoft.Web.WebView2.WinForms" ||
+                   name=="NAudio.Core" || name=="NAudio.Wasapi")
                     return Assembly.LoadFrom(Path.Combine(assets,name+".dll"));
                 return null;
             };
@@ -158,7 +159,16 @@ partial class Player : Form {
             web.WebMessageReceived+=(o,e)=>{
                 if(e.Source!=page)return;
                 string msg=e.TryGetWebMessageAsString();
-                if(msg.StartsWith("catalog "))LibraryCall(msg,e);
+                if(msg.StartsWith("pcm ")){
+                    if(audio!=null&&msg.Length==5468){
+                        try{audio.Write(Convert.FromBase64String(msg.Substring(4)));}catch(FormatException){}
+                    }
+                }
+                else if(msg=="language en"||msg=="language ru"){
+                    english=msg=="language en";Text=english?"Pulse DJ":"Пульс DJ";
+                }
+                else if(msg.StartsWith("audio "))RouteAudio(msg);
+                else if(msg.StartsWith("catalog "))LibraryCall(msg,e);
                 else if(msg=="watchMidi"&&!Launcher.test){ListPorts("");midiWatch.Start();}
                 else if(msg=="list")ListPorts("");
                 else if(msg.StartsWith("led "))Light(msg);
@@ -265,19 +275,46 @@ partial class Player : Form {
         // The indices used by WinMM can change when a different USB device leaves.
         var inputs=ReadInputs();
         if(i>=lastInputs.Count||i>=inputs.Count||inputs[i]!=expected||inputs[i]!=lastInputs[i]){
-            ListPorts("Список MIDI-входов изменился. Проверьте выбранный пульт.");return;
+            ListPorts(english?"MIDI inputs changed. Check the selected controller.":"Список MIDI-входов изменился. Проверьте выбранный пульт.");return;
         }
         Disconnect();
         IntPtr h;
         if(i>=midiInGetNumDevs()||midiInOpen(out h,(uint)i,cb,UIntPtr.Zero,0x30000)!=0){
-            ListPorts("Не удалось открыть MIDI-вход. Проверьте, не занят ли пульт.");return;
+            ListPorts(english?"Cannot open MIDI input. Check if another app is using the controller.":"Не удалось открыть MIDI-вход. Проверьте, не занят ли пульт.");return;
         }
         active=h;
-        if(midiInStart(h)!=0){Disconnect();ListPorts("Пульт не передаёт MIDI.");return;}
+        if(midiInStart(h)!=0){Disconnect();ListPorts(english?"The controller is not sending MIDI.":"Пульт не передаёт MIDI.");return;}
         connectedName=inputs[i];
         port=i;OpenLights();ListPorts("");
     }
+    bool english;
+    ControllerAudio audio;
+    void ReleaseAudio(){
+        var old=audio;audio=null;
+        if(old!=null)old.Dispose();
+    }
+    void RouteAudio(string msg){
+        ReleaseAudio();
+        if(msg=="audio off"||Launcher.test)return;
+        int rate,id;var args=msg.Split(' ');
+        if(args.Length!=3||!int.TryParse(args[1],out id)||!int.TryParse(args[2],out rate)||rate<8000||rate>192000)return;
+        try{
+            if(port<0||active==IntPtr.Zero)throw new InvalidOperationException();
+            var output=audio=new ControllerAudio(rate);
+            output.Lost=()=>{
+                try{BeginInvoke((Action)(()=>{
+                    if(audio!=output)return;
+                    ReleaseAudio();Send(new{type="route",id,mode="lost"});
+                }));}catch(InvalidOperationException){}
+            };
+            output.Open(connectedName);
+            Send(new{type="route",id,mode=output.Mode,name=output.Name});
+        }catch{
+            ReleaseAudio();Send(new{type="route",id,mode="unavailable"});
+        }
+    }
     void Disconnect(){
+        ReleaseAudio();
         if(lights!=IntPtr.Zero){midiOutClose(lights);lights=IntPtr.Zero;}
         connectedName="";
         var h=active;active=IntPtr.Zero;port=-1;

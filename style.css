@@ -821,3 +821,12 @@ dialog::backdrop{background:#090a0dba;backdrop-filter:blur(3px)}
 #midiNotice i{color:var(--status)}
 #midiNotice button{pointer-events:auto;color:var(--status);min-height:30px}
 body:has(#midiNotice:not([hidden])) #toast{bottom:105px}
+
+#content .autoRoute{display:flex;align-items:center;gap:9px}
+#autoRoute{accent-color:var(--a);width:17px;height:17px}
+#routeStatus{color:var(--mint)}
+#routeStatus:empty{display:none}
+#cueNext{font-size:12px;min-height:28px;gap:6px}
+#cueNext.on,#soundBtn.on{color:var(--mint);border-color:#40877c}
+#dialog:has(#language){max-height:94vh;overflow:auto}
+#dialog:has(#language) #content{gap:9px}

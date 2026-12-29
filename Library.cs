@@ -134,7 +134,7 @@ partial class Player {
                 if(Launcher.test)return;
                 // Exit the WebView callback before displaying a modal Windows dialog.
                 await Task.Yield();
-                using(var dialog=new FolderBrowserDialog{Description="Выберите папку с музыкой. Вложенные папки тоже будут добавлены.",ShowNewFolderButton=false}){
+                using(var dialog=new FolderBrowserDialog{Description=english?"Choose a music folder. Subfolders will also be added.":"Выберите папку с музыкой. Вложенные папки тоже будут добавлены.",ShowNewFolderButton=false}){
                     if(dialog.ShowDialog(this)!=DialogResult.OK){Send(new{type="catalog",token,cancel=true});return;}
                     files.Add(dialog.SelectedPath);
                 }
@@ -159,7 +159,7 @@ partial class Player {
                 Send(new{type="catalog",token,roots=c.state.roots,selected=c.selected,folder=c.folder,added=c.added,skipped=c.skipped.Count});
             }finally{operations.Release();}
         }catch(Exception){
-            if(!IsDisposed&&!Disposing)Send(new{type="catalog",token,error="Не удалось обновить медиатеку. Проверьте доступ к папке и свободное место."});
+            if(!IsDisposed&&!Disposing)Send(new{type="catalog",token,error=english?"Cannot refresh the library. Check folder access and free space.":"Не удалось обновить медиатеку. Проверьте доступ к папке и свободное место."});
         }
     }
 }
