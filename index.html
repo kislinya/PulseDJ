@@ -8,7 +8,7 @@
 <div class="brand"><svg viewBox="0 0 42 36" width="42" height="36"><g stroke="currentColor" stroke-width="5.6" stroke-linecap="round"><path d="M5 18v4M13 10v17M21 4v28M29 9v14M37 14v4"/></g></svg>Пульс <b>DJ</b></div>
 <div class="grow"></div>
 <button id="guideBtn" class="flat active"><i data-i="learn"></i>Обучение</button>
-<button id="midiBtn"><i data-i="midi"></i><span id="midiState">MIDI-пульт</span></button>
+<button id="midiBtn" title="Настройки MIDI-пульта"><i data-i="midi"></i><span id="midiState">MIDI-пульт</span></button>
 <button id="soundBtn" title="Звуковые выходы и наушники"><i data-i="settings"></i>Звук</button>
 <div class="master"><i data-i="speaker"></i><input aria-label="Общая громкость" type="range" min="0" max="100" value="65" id="master"><output id="vol">65%</output></div>
 <button class="flat square" id="helpBtn" title="Подсказки и клавиши"><i data-i="help"></i></button>
@@ -77,4 +77,5 @@
 <div id="trackMenu" hidden><strong class="cut"></strong><button class="A">Загрузить на деку A</button><button class="B">Загрузить на деку B</button><button id="addQueue">В очередь автомикса</button><button id="editKey">Изменить тональность</button><button id="markTrack"></button></div>
 <dialog id="dialog"><div class="between"><h2 id="modalTitle"></h2><button class="square flat" id="close" title="Закрыть"><i data-i="x"></i></button></div><div id="content"></div></dialog>
 <div id="toast" role="status" hidden></div>
+<div id="midiNotice" hidden><i data-i="midi"></i><span role="status" aria-live="polite"></span><button hidden id="midiQuick"></button></div>
 <script src="yaml.js"></script><script src="parts.js"></script><script src="app.js"></script></body></html>

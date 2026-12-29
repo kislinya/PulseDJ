@@ -2091,7 +2091,7 @@ $('#helpBtn').onclick=()=>modal('Как сводить',`<h3>1. Подберит
 <h3>2. Сравняйте удары</h3><p>Запустите A. Нажмите SYNC на B и запустите её. SYNC один раз выравнивает темп, при старте подводит удар к другой деке. После изменения скорости повторите SYNC. Темп меняется вместе с высотой звука.</p>
 <p>Знак ≈ означает оценку BPM. Нажмите на число для исправления. График трека позволяет перематывать. На паузе CUE запоминает позицию, во время игры возвращает на неё и ставит на паузу. Круговые стрелки повторяют весь трек.</p>
 <h3>3. Сделайте переход</h3><p>Слева звучит A, справа B. В середине слышны обе. Двигайте фейдер плавно или выберите автопереход на 16 ударов. После перехода старая дека продолжит играть без звука. Поставьте её на паузу.</p>
-<h3>Клавиши и пульт</h3><p>Q / P — старт и пауза. W / O — CUE. E / I — SYNC. Стрелки влево и вправо — фейдер. Пробел — пауза обеих дек. Подключение USB-MIDI настраивается в «MIDI-пульт», выходы — в «Звук».</p>`);
+<h3>Клавиши и пульт</h3><p>Q / P — старт и пауза. W / O — CUE. E / I — SYNC. Стрелки влево и вправо — фейдер. Пробел — пауза обеих дек. Подключите DDJ-FLX2 по USB и дождитесь зелёного индикатора вверху окна. Нажмите на него для настройки MIDI. Аудиовыходы настраиваются в разделе «Звук».</p>`);
 
 let ports=[],midiName='',midiId=-1,learn='',maps=storage('midi',{}),access=null;
 // AlphaTheta DDJ-FLX2 List of MIDI Messages E1, decimal data bytes.
@@ -2200,8 +2200,7 @@ function displayProfile(){
  const on=el.value==='flx';
  $('#flxHelp').hidden=!on;$('#learnPanel').hidden=on;
  $('#signal').textContent=midiName?'Подвигайте фейдер для проверки связи.':'Ожидание подключения';
- $('#midiState').textContent=midiName?(flx()?'DDJ-FLX2':'MIDI подключён'):'MIDI-пульт';
- $('#connect').disabled=!name;
+ $('#connect').disabled=!name||!!midiPending;
  $('#ledState').textContent=!midiName?'':hasLights?'Подсветка подключена.':'Подсветка недоступна.'
 }
 function selectProfile(){
@@ -2265,25 +2264,132 @@ function mappingList(){
  row.querySelector('button').onclick=()=>{delete bank[k];save('midi',maps);mappingList()};list.append(row)}
  paint()
 }
+let preferredMidi=storage('preferredMidi',''),midiPending='',midiError='',midiBlocked='',midiNoticeTimer;
+let midiOffline=false,midiDevice=null;
+function midiLabel(name){
+ return isFLX(name)?'DDJ-FLX2':name.length>19?name.slice(0,18)+'…':name
+}
+function midiNotice(state,text,action='',callback=null){
+ const box=$('#midiNotice'),quick=$('#midiQuick');
+ clearTimeout(midiNoticeTimer);
+ box.dataset.state=state;box.querySelector('span').textContent=text;
+ quick.hidden=!action;quick.textContent=action;quick.onclick=callback;
+ box.hidden=false;
+ midiNoticeTimer=setTimeout(()=>{box.hidden=true;quick.onclick=null},action?9000:4500)
+}
 function showPorts(){
- $('#midiState').textContent=midiName?'MIDI подключён':'MIDI-пульт';$('#midiBtn').classList.toggle('on',!!midiName);
+ const button=$('#midiBtn');
+ const available=ports.length&&!midiBlocked;
+ const state=midiName?'connected':midiPending?'opening':midiError?'error':available?'found':midiOffline?'offline':'idle';
+ const title={connected:midiLabel(midiName)+' · Подключён',opening:'Подключение…',error:'Пульт не подключён',
+  found:ports.length===1?'Найден · '+midiLabel(ports[0]):'Найдено MIDI-входов · '+ports.length,offline:'Пульт отключён',idle:'MIDI-пульт'};
+ button.dataset.state=state;button.classList.toggle('on',!!midiName);$('#midiState').textContent=title[state];
+ button.title=(midiName||midiError||title[state])+' · Настройки MIDI-пульта';
  if(!$('#ports'))return;
+ const selected=$('#ports').selectedOptions[0]?.textContent;
  $('#ports').innerHTML='<option value="-1">Не подключён</option>'+ports.map((p,i)=>'<option value="'+i+'">'+esc(p)+'</option>').join('');
- $('#ports').value=midiId>=0?midiId:ports.findIndex(isFLX);
+ const suggested=[midiName,midiPending,selected,preferredMidi,ports.find(isFLX),ports[0]].find(name=>name&&ports.includes(name));
+ $('#ports').value=midiId>=0?midiId:ports.indexOf(suggested);
  $('#ports').disabled=!!midiName;displayProfile();$('#learn').disabled=!midiName;$('#connect').textContent=midiName?'Отключить':'Подключить';
- $('#msg').textContent=midiName?'Подключён '+midiName:ports.length?'Выберите MIDI-вход и подключитесь.':'MIDI-входы не найдены. Проверьте USB и драйвер, затем обновите список.';
+ $('#msg').textContent=midiName?'Подключён '+midiName:midiError||(midiPending?'Подключение…':ports.length?'Выберите MIDI-вход и подключитесь.':'Ожидание MIDI-пульта. Проверьте USB и драйвер.');
  mappingList()
+}
+function offerMidi(name,error=''){
+ const index=ports.indexOf(name);
+ const single=index>=0&&ports.lastIndexOf(name)===index;
+ midiNotice(error?'error':'found',error||('Обнаружен MIDI-вход · '+name),
+  single?(error?'Повторить':'Подключить'):'Выбрать вход',()=>{
+   if(midiName||midiPending)return;
+   if(single&&ports[index]===name)connectMidi(index);else midiMenu()
+  })
+}
+// Only report a connection once the platform has opened the input.
+function acceptPorts({ports:inputs,id=-1,error='',lights=false,autoConnect=true}){
+ const old=midiName,oldPorts=ports,requested=midiPending;
+ const changed=oldPorts.length!==inputs.length||oldPorts.some((p,i)=>p!==inputs[i]);
+ // A quick action belongs to the exact list of ports that produced it.
+ if(changed&&$('#midiQuick').onclick){
+  clearTimeout(midiNoticeTimer);$('#midiNotice').hidden=true;$('#midiQuick').onclick=null
+ }
+ ports=inputs;midiId=id;
+ const next=ports[id]||'';
+ if(old!==next||hasLights!==lights){
+  if(old!==next&&flx())clearEQ();
+  resetPairs();learn='';
+  for(const control of Object.values(assignments))control.pressed=false
+ }
+ midiName=next;hasLights=lights;
+ if(next||error||!ports.includes(requested))midiPending='';
+ if(midiBlocked&&!ports.includes(midiBlocked))midiBlocked='';
+ if(next){
+  midiError='';midiOffline=false;midiBlocked='';midiPending='';
+  if(next!==old){
+   preferredMidi=next;save('preferredMidi',next);
+   midiNotice('connected','Пульт подключён · '+next)
+  }
+ }else{
+  if(old){midiOffline=true;midiNotice('offline','Пульт отключён · '+old)}
+  if(changed){
+   if(midiError&&!ports.length)midiNotice('offline','MIDI-вход отключён');
+   midiError=''
+  }
+  if(error){
+   midiError=error;offerMidi(requested||preferredMidi,error)
+  }else if(autoConnect&&!midiBlocked&&!midiPending&&!midiError&&(changed||old)){
+   const known=ports.filter(isFLX);
+   const pick=ports.includes(preferredMidi)?preferredMidi:known.length===1?known[0]:'';
+   if(pick&&ports.indexOf(pick)===ports.lastIndexOf(pick)){
+    connectMidi(ports.indexOf(pick));return
+   }
+   if(ports.length&&!old){
+    if(ports.length===1)offerMidi(ports[0]);
+    else midiNotice('found','Найдено MIDI-входов · '+ports.length,'Выбрать вход',midiMenu)
+   }
+  }
+ }
+ showPorts()
+}
+const webInputs=()=>[...access.inputs.values()].filter(p=>p.state!=='disconnected');
+function refreshWebMidi(error=''){
+ const list=webInputs(),id=list.indexOf(midiDevice);
+ if(id<0&&midiDevice){midiDevice.onmidimessage=null;midiDevice=null}
+ acceptPorts({ports:list.map(p=>p.name||'MIDI'),id,error})
+}
+async function connectMidi(index){
+ if(midiPending)return;
+ const name=ports[index]||'';
+ if(index>=0&&!name)return;
+ learn='';midiBlocked=index<0?midiName:'';midiError='';midiPending=name;
+ $('#midiNotice').hidden=true;showPorts();
+ if(native){native.postMessage('port '+index+' '+name);return}
+ if(!access)return;
+ if(midiDevice){
+  const prior=midiDevice;midiDevice=null;prior.onmidimessage=null;
+  try{await prior.close?.()}catch{}
+ }
+ if(index<0){refreshWebMidi();return}
+ const input=webInputs()[index];
+ try{
+  if(!input)throw Error();
+  await input.open?.();
+  if(midiPending!==name||!webInputs().includes(input))return;
+  midiDevice=input;input.onmidimessage=e=>midiEvent(...e.data);refreshWebMidi()
+ }catch{refreshWebMidi('Не удалось открыть MIDI-вход · '+name)}
 }
 if(native)native.addEventListener('message',e=>{
  let m=e.data;if(m.type==='midi')midiEvent(m.s,m.n,m.v);
- if(m.type==='ports'){if(flx()&&m.id<0)clearEQ();hasLights=!!m.lights;resetPairs();ports=m.ports;midiId=m.id;midiName=ports[m.id]||'';showPorts();if(m.error&&$('#msg'))$('#msg').textContent=m.error}
+ if(m.type==='ports')acceptPorts(m)
 });
 async function scan(){
  if(native){native.postMessage('list');return}
- try{access??=await navigator.requestMIDIAccess();ports=[...access.inputs.values()].map(p=>p.name);showPorts()}catch{$('#msg').textContent='MIDI недоступен. Проверьте разрешение на доступ к пульту.'}
+ try{
+  access??=await navigator.requestMIDIAccess();
+  access.onstatechange=e=>{if(e.port?.type!=='output')refreshWebMidi()};
+  refreshWebMidi()
+ }catch{if($('#ports'))$('#msg').textContent='MIDI недоступен. Проверьте разрешение на доступ к пульту.'}
 }
 function midiMenu(){
- modal('Подключение MIDI-пульта',`<p>Подключите DDJ-FLX2 по USB и нажмите «Подключить». Если вход занят, закройте другие DJ-программы и обновите список.</p>
+ modal('Подключение MIDI-пульта',`<p>DDJ-FLX2 и последний выбранный пульт подключаются автоматически. Если вход занят, закройте другую DJ-программу и нажмите «Подключить».</p>
  <div class="form"><select id="ports" aria-label="MIDI-вход"></select><button id="refresh" title="Обновить список">${ico('reset')}</button></div>
  <label>Профиль<select id="profile"><option value="flx">AlphaTheta DDJ-FLX2</option><option value="learn">Ручные назначения</option></select></label>
  <button id="connect" class="bright" disabled>Подключить</button>
@@ -2295,9 +2401,7 @@ function midiMenu(){
  <div id="learnPanel"><h3>Ручные назначения</h3><p>Выберите действие, нажмите «Назначить» и двигайте регулятор или нажмите кнопку на пульте.</p>
  <div class="form"><select id="action" aria-label="Действие">${Object.entries(assignments).map(([v,a])=>'<option value="'+v+'">'+a.name+'</option>').join('')}</select><button id="learn" class="bright" disabled>Назначить</button></div><div id="bindings"></div></div>`);
  $('#profile').onchange=selectProfile;$('#ports').onchange=displayProfile;$('#resetEQ').onclick=()=>{clearEQ();info('HI, MID и CFX сброшены')};
- $('#refresh').onclick=scan;$('#connect').onclick=()=>{learn='';let i=midiName?-1:+$('#ports').value;
- if(native){native.postMessage('port '+i);return}
- if(access){let arr=[...access.inputs.values()];arr.forEach((p,k)=>p.onmidimessage=k===i?e=>midiEvent(...e.data):null);midiName=ports[i]||'';midiId=i;resetPairs();showPorts()}};
+ $('#refresh').onclick=scan;$('#connect').onclick=()=>connectMidi(midiName?-1:+$('#ports').value);
  $('#learn').onclick=()=>{learn=$('#action').value;$('#msg').textContent='Жду сигнал для «'+assignments[learn].name+'»…'};
  $('#action').onchange=()=>{learn='';showPorts()};showPorts();scan()
 }
@@ -2843,6 +2947,8 @@ async function init(){
  tracks.push({name:'Бирюзовая волна',sub:'Deep House · Учебный луп',demo:'A',k:counter++,bpm:120,offset:0},{name:'Тёплый закат',sub:'Funky House · Учебный луп',demo:'B',k:counter++,bpm:125,offset:0});
  for(const d of decks)Object.assign(assignments,d.extraControls);
  for(const d of decks){setupLane(d);buildText(d)}
+ if(native)native.postMessage('watchMidi');
+ else if(navigator.requestMIDIAccess&&navigator.permissions)navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')scan()}).catch(()=>{});
  setupQueue();render();frame();libraryReady=Promise.all([restore(),openLibrary(),loadPlaylists()]).then(restoreQueue);
  try{await Promise.all(tracks.slice(0,2).map(async(t,i)=>{await decode(t);if(!decks[i].version)decks[i].load(t)}));render()}catch{say('Не удалось загрузить учебные лупы. Добавьте свои файлы.')}
 }

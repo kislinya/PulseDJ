@@ -806,3 +806,18 @@ dialog::backdrop{background:#090a0dba;backdrop-filter:blur(3px)}
 #trackMenu #addQueue{color:var(--mint)}
 #trackMenu button:hover{border-color:#666970;filter:brightness(1.12)}
 #signal,#toast{color:#f4f5fa;background:var(--plate);border:1px solid #575960;border-left:3px solid var(--mint);border-radius:6px;box-shadow:0 8px 26px #0007}
+#midiBtn{max-width:min(28vw,330px)}
+#midiState{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#midiBtn[data-state="connected"]{color:#93fac0;border-color:#488867;background:linear-gradient(#25453c,#18342d)}
+#midiBtn[data-state="connected"]::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#79f5a9;box-shadow:0 0 6px #79f5a988}
+#midiBtn[data-state="found"]{color:#90deff;border-color:#49728a}
+#midiBtn:is([data-state="error"],[data-state="offline"]){color:#ffd196;border-color:#906640}
+#midiNotice{position:fixed;z-index:88;left:50%;transform:translateX(-50%);bottom:24px;
+ display:flex;align-items:center;gap:12px;padding:12px 17px;max-width:min(90vw,640px);
+ background:var(--plate);border:1px solid #585a63;border-left:3px solid var(--status);
+ border-radius:7px;box-shadow:0 8px 26px #0008;font-weight:600;--status:var(--a);pointer-events:none}
+#midiNotice[data-state="connected"]{--status:#79f5a9}
+#midiNotice:is([data-state="error"],[data-state="offline"]){--status:#ffd196}
+#midiNotice i{color:var(--status)}
+#midiNotice button{pointer-events:auto;color:var(--status);min-height:30px}
+body:has(#midiNotice:not([hidden])) #toast{bottom:105px}

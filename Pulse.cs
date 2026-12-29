@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Drawing;
@@ -12,7 +13,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Пульс DJ")]
-[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
 class Launcher {
     internal static string home, assets;
     internal static bool test;
@@ -106,6 +107,8 @@ partial class Player : Form {
     Callback cb;
     IntPtr active=IntPtr.Zero;
     int port=-1;
+    readonly Timer midiWatch=new Timer{Interval=800};
+    List<string> lastInputs=new List<string>();
     public Player(){
         Text="Пульс DJ";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -116,7 +119,8 @@ partial class Player : Form {
         else WindowState=FormWindowState.Maximized;
         cb=Receive;
         Shown+=Open;
-        FormClosing+=(o,e)=>Disconnect();
+        midiWatch.Tick+=(o,e)=>ListPorts("",true);
+        FormClosing+=(o,e)=>{midiWatch.Dispose();Disconnect();};
     }
     void FitWorkspace(){
         if(view.ClientSize.Width<=0||view.ClientSize.Height<=0)return;
@@ -153,11 +157,15 @@ partial class Player : Form {
             };
             web.WebMessageReceived+=(o,e)=>{
                 if(e.Source!=page)return;
-                string msg=e.TryGetWebMessageAsString();int i;
+                string msg=e.TryGetWebMessageAsString();
                 if(msg.StartsWith("catalog "))LibraryCall(msg,e);
+                else if(msg=="watchMidi"&&!Launcher.test){ListPorts("");midiWatch.Start();}
                 else if(msg=="list")ListPorts("");
                 else if(msg.StartsWith("led "))Light(msg);
-                else if(msg.StartsWith("port ")&&int.TryParse(msg.Substring(5),out i))Connect(i);
+                else if(msg.StartsWith("port ")){
+                    var fields=msg.Split(new[]{' '},3);int id;
+                    if(int.TryParse(fields[1],out id))Connect(id,fields.Length==3?fields[2]:"");
+                }
             };
             if(Launcher.test){
                 web.IsMuted=true;
@@ -236,27 +244,37 @@ partial class Player : Form {
         Close();
     }
     void Send(object message){if(!IsDisposed&&view.CoreWebView2!=null)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(message));}
-    void ListPorts(string error){
+    List<string> ReadInputs(){
         var ports=new List<string>();
         uint n=midiInGetNumDevs();
         for(uint i=0;i<n;i++){
             Caps c;
             ports.Add(midiInGetDevCapsW((UIntPtr)i,out c,(uint)Marshal.SizeOf(typeof(Caps)))==0?c.name:"MIDI "+i);
         }
-        if(port>=0&&(port>=n||ports[port]!=connectedName))Disconnect();
-        Send(new {type="ports",ports=ports,id=port,error=error,lights=lights!=IntPtr.Zero});
+        return ports;
     }
-    void Connect(int i){
+    void ListPorts(string error,bool changedOnly=false){
+        var ports=ReadInputs();
+        if(changedOnly&&ports.SequenceEqual(lastInputs))return;
+        lastInputs=ports;
+        if(port>=0&&(port>=ports.Count||ports[port]!=connectedName))Disconnect();
+        Send(new {type="ports",ports=ports,id=port,error=error,lights=lights!=IntPtr.Zero,autoConnect=!Launcher.test});
+    }
+    void Connect(int i,string expected){
+        if(i<0){Disconnect();ListPorts("");return;}
+        // The indices used by WinMM can change when a different USB device leaves.
+        var inputs=ReadInputs();
+        if(i>=lastInputs.Count||i>=inputs.Count||inputs[i]!=expected||inputs[i]!=lastInputs[i]){
+            ListPorts("Список MIDI-входов изменился. Проверьте выбранный пульт.");return;
+        }
         Disconnect();
-        if(i<0){ListPorts("");return;}
         IntPtr h;
         if(i>=midiInGetNumDevs()||midiInOpen(out h,(uint)i,cb,UIntPtr.Zero,0x30000)!=0){
             ListPorts("Не удалось открыть MIDI-вход. Проверьте, не занят ли пульт.");return;
         }
         active=h;
         if(midiInStart(h)!=0){Disconnect();ListPorts("Пульт не передаёт MIDI.");return;}
-        Caps caps;
-        if(midiInGetDevCapsW((UIntPtr)(uint)i,out caps,(uint)Marshal.SizeOf(typeof(Caps)))==0)connectedName=caps.name;
+        connectedName=inputs[i];
         port=i;OpenLights();ListPorts("");
     }
     void Disconnect(){
