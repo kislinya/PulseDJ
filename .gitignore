@@ -1,0 +1,17 @@
+*.exe
+*.log
+*.pdb
+.vs/
+.env*
+/selftest/
+/native.png
+/profile/
+/library.json
+*.wav
+!/A.wav
+!/B.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.lrc

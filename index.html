@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; worker-src 'self' blob:; connect-src 'self' https://lrclib.net; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data:; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Пульс DJ</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 42 36" width="42" height="36"><g stroke="currentColor" stroke-width="5.6" stroke-linecap="round"><path d="M5 18v4M13 10v17M21 4v28M29 9v14M37 14v4"/></g></svg>Пульс <b>DJ</b></div>
+<div class="grow"></div>
+<button id="guideBtn" class="flat active"><i data-i="learn"></i>Обучение</button>
+<button id="midiBtn"><i data-i="midi"></i><span id="midiState">MIDI-пульт</span></button>
+<button id="soundBtn" title="Звуковые выходы и наушники"><i data-i="settings"></i>Звук</button>
+<div class="master"><i data-i="speaker"></i><input aria-label="Общая громкость" type="range" min="0" max="100" value="65" id="master"><output id="vol">65%</output></div>
+<button class="flat square" id="helpBtn" title="Подсказки и клавиши"><i data-i="help"></i></button>
+</div></header>
+<main class="wrap">
+<section id="beatView">
+ <div id="lanes">
+  <div class="lane A"><canvas id="laneA" aria-label="Дорожка A" title="Потяните дорожку A, чтобы сдвинуть её по времени"></canvas><b>A</b></div>
+  <div class="lane B"><canvas id="laneB" aria-label="Дорожка B" title="Потяните дорожку B, чтобы сдвинуть её по времени"></canvas><b>B</b></div>
+  <div class="needle"></div>
+ </div>
+ <div class="beatBar">
+  <div class="zoom"><button id="far" title="Уменьшить масштаб">−</button><span id="spanTime"></span><button id="near" title="Увеличить масштаб">+</button></div>
+  <div id="phase" title="Разница между ударами по сеткам A и B. Сетки можно поправить нажатием на BPM."></div>
+  <div class="lyricTools"><button id="autoText" title="Поиск по названию и исполнителю в LRCLIB"></button><button id="lyricsButton" aria-expanded="false" aria-controls="lyrics"><i data-i="lyrics"></i>Караоке</button></div>
+ </div>
+ <div id="lyrics" hidden></div>
+</section>
+<section id="mixQueue" hidden><div class="queueLive"><i data-i="auto"></i>Автомикс</div><div class="grow"><strong id="queueName" class="cut"></strong><div id="queueInfo" class="cut"></div></div><button id="leaveMix">Выключить</button></section>
+<section id="coach"><div id="steps"></div><div class="grow"><strong id="topic"></strong><p id="tip"></p></div><button id="restart" title="Сбросить обе деки и начать с учебных треков"><i data-i="reset"></i>Сначала</button><button class="flat square" id="hide" title="Скрыть обучение"><i data-i="x"></i></button></section>
+<div class="console">
+<section class="deck A" id="A"></section>
+<section class="mixer"><div class="mixhead"><button id="audioMode" disabled aria-pressed="true" title="Приближённое разделение по частотам, стереобазе и атакам. Звуки могут пересекаться.">Аудио ≈</button><button id="eqMode" aria-pressed="false" title="Высокие, средние и низкие частоты">Эквалайзер</button></div>
+<div class="strips"><div class="strip A" id="stripA"></div>
+<div class="vu"><canvas id="levels"></canvas></div>
+<div class="strip B" id="stripB"></div></div>
+<div class="fade">
+<div class="between"><b class="A">A</b><input aria-label="Кроссфейдер" title="Кроссфейдер" id="cross" type="range" min="0" max="1000" value="0"><b class="B">B</b></div>
+<div class="transitionButtons"><button id="auto"><span>Автопереход к B</span></button><button id="automix" title="Автоматически сводить подходящие непроигранные треки из выбранной папки" aria-pressed="false"><i data-i="auto"></i><span>Автомикс</span></button></div>
+</div></section>
+<section class="deck B" id="B"></section>
+</div>
+<section class="library">
+<div class="bar"><h2><i data-i="library"></i>Медиатека</h2><button class="flat tab active" id="local">Треки</button><button class="flat tab" id="online">Ссылки</button><button id="queueToggle" aria-controls="playlist" aria-expanded="true" title="Показать или скрыть очередь автомикса"><i data-i="lyrics"></i><span>Очередь</span></button><button id="history" title="История воспроизведения и новый сет">Сет · 0</button><div class="grow"></div><div class="search"><i data-i="search"></i><input id="query" placeholder="Поиск" type="search" aria-label="Поиск трека"></div>
+<button id="addLink"><i data-i="link"></i>Сервисы</button><button id="folderAdd" title="Добавить папку вместе со всеми подпапками"><i data-i="folder"></i>Добавить папку</button><button id="add" class="bright"><i data-i="plus"></i>Добавить файлы</button></div>
+<div id="services" hidden></div>
+<div class="browserLine"><div id="folderTools" hidden><i data-i="folder"></i><select id="folderSelect" aria-label="Папка медиатеки"></select>
+<button id="rescan" title="Найти новые файлы во всех добавленных папках и проверить доступность треков"><i data-i="reset"></i>Обновить</button>
+<button id="forgetFolder" class="flat">Убрать папку</button><div class="scanLine"><span id="found"></span><span id="libraryState"></span></div></div>
+<div id="matchTools">
+<div id="matchConfig"><div class="matchLine"><label for="matchBase">Подбор</label>
+<select id="matchBase" title="Авто выбирает играющую деку. Когда играют обе, выбор зависит от кроссфейдера."><option value="auto">Авто</option><option value="A">Дека A</option><option value="B">Дека B</option></select>
+<select id="rangeLimit" aria-label="Допуск темпа" title="Допустимая разница темпа"><option value="2">±2%</option><option value="3">±3%</option><option value="5">±5%</option><option value="8">±8%</option><option value="10">±10%</option></select>
+<button id="onlyMatches" aria-pressed="false" aria-controls="list" title="Только треки с близким BPM и совместимой тональностью, которые ещё не играли в этом сете"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1 2h14L9.5 8v5l-3 1V8z"/></svg>Только подходящие</button></div>
+<div class="matchLine"><strong id="reference"></strong><span id="matchSummary"></span></div></div>
+<div id="covers" aria-label="Обложки на странице"></div><button id="enlarge" title="Развернуть медиатеку" aria-label="Развернуть медиатеку" aria-expanded="false">⛶</button></div>
+</div><div id="librarySplit"><div id="browseTracks"><div id="expandedDrops"><div class="A" data-deck="A">На деку A</div><div class="B" data-deck="B">На деку B</div></div><div id="trackHead"><span></span><button data-sort="name"></button><button data-sort="artist"></button><button data-sort="remix"></button><button data-sort="duration"></button><button data-sort="bpm" id="sortBpm"></button><button data-sort="key" id="sortKey"></button><span>Подбор</span><span>На деку</span></div>
+
+<div id="list"></div><div id="pages" hidden><button id="prevPage">← Назад</button><span id="pageInfo"></span><button id="nextPage">Далее →</button></div></div><aside id="playlist" aria-label="Очередь автомикса">
+ <div class="qHead"><i data-i="auto"></i><strong class="cut" id="qLabel">Очередь</strong><span id="qCount">0</span><div class="grow"></div><button id="qRun">Пуск</button><button id="qClose" title="Скрыть очередь" aria-label="Скрыть очередь"><i data-i="x"></i></button></div>
+ <div class="qLibrary"><button id="plBrowse" title="Открыть сохранённые плейлисты"><i data-i="folder"></i>Плейлисты <span id="plCount"></span></button><button id="plSave" title="Сохранить очередь и настройки перехода как плейлист" disabled><i data-i="save"></i>Сохранить</button></div>
+ <div class="qOrder"><button id="qArrange" title="Подобрать порядок треков по темпу и кругу Camelot" disabled><i data-i="auto"></i>Расставить по BPM и тональности</button><button id="qUndo" title="Вернуть порядок до расстановки" aria-label="Отменить расстановку" disabled><i data-i="reset"></i></button></div>
+ <div class="qSettings"><label for="fadeLength">Переход</label>
+ <input id="fadeLength" type="number" step="1" min="1" max="64" value="16" title="Длительность перехода" aria-label="Длительность перехода">
+ <select id="fadeUnit" aria-label="Единицы длительности"><option value="beats">ударов</option><option value="seconds">секунд</option></select>
+ <span id="fadeHint"></span></div>
+ <div id="queueItems" aria-label="Следующие треки"></div>
+ <div class="qFooter"><label title="Когда очередь закончится, продолжить подбор по BPM и тональности из папки"><input type="checkbox" id="continueMix">Дальше автоподбор</label><button id="qClear">Очистить</button></div>
+</aside>
+</div></section>
+<footer><span id="note">Перетащите папку в медиатеку или трек на деку A или B</span><span>Q / P &nbsp; Старт и пауза &nbsp; · &nbsp; ← → &nbsp; Переход &nbsp; · &nbsp; Пробел &nbsp; Пауза обеих дек</span></footer>
+</main>
+<input type="file" id="folderPicker" webkitdirectory multiple hidden>
+<input type="file" id="picker" hidden multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.opus,.lrc,.txt">
+<input type="file" id="lyricFile" hidden accept=".lrc,.txt">
+<div id="trackMenu" hidden><strong class="cut"></strong><button class="A">Загрузить на деку A</button><button class="B">Загрузить на деку B</button><button id="addQueue">В очередь автомикса</button><button id="editKey">Изменить тональность</button><button id="markTrack"></button></div>
+<dialog id="dialog"><div class="between"><h2 id="modalTitle"></h2><button class="square flat" id="close" title="Закрыть"><i data-i="x"></i></button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="yaml.js"></script><script src="parts.js"></script><script src="app.js"></script></body></html>
