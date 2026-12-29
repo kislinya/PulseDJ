@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Пульс DJ")]
-[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
 class Launcher {
     internal static string home, assets;
     internal static bool test;
@@ -118,6 +118,15 @@ partial class Player : Form {
         Shown+=Open;
         FormClosing+=(o,e)=>Disconnect();
     }
+    void FitWorkspace(){
+        if(view.ClientSize.Width<=0||view.ClientSize.Height<=0)return;
+        using(var g=view.CreateGraphics()){
+            // WebView lays out the page in logical pixels, after Windows DPI scaling.
+            double fit=Math.Min(view.ClientSize.Width/1120.0,view.ClientSize.Height/795.0)*96/g.DpiX;
+            double zoom=Math.Max(.25,Math.Min(1,fit));
+            if(Math.Abs(view.ZoomFactor-zoom)>.001)view.ZoomFactor=zoom;
+        }
+    }
     async void Open(object sender,EventArgs args){
         try {
             CoreWebView2Environment.SetLoaderDllFolderPath(Launcher.assets);
@@ -130,6 +139,9 @@ partial class Player : Form {
             web.Settings.AreDefaultContextMenusEnabled=false;
             web.Settings.AreDevToolsEnabled=false;
             web.Settings.IsStatusBarEnabled=false;
+            web.Settings.IsZoomControlEnabled=false;
+            view.SizeChanged+=(o,e)=>FitWorkspace();
+            FitWorkspace();
             web.Settings.AreBrowserAcceleratorKeysEnabled=false;
             web.NavigationStarting+=(o,e)=>{if(e.Uri!=page)e.Cancel=true;};
             web.NewWindowRequested+=(o,e)=>{
@@ -151,6 +163,7 @@ partial class Player : Form {
                 web.IsMuted=true;
                 web.NavigationCompleted+=Test;
             }
+            web.NavigationCompleted+=(o,e)=>FitWorkspace();
             web.Navigate(page);
             view.Focus();
         }catch(Exception e){Launcher.Fail(e);Close();}
